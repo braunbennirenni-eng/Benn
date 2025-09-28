@@ -30,16 +30,57 @@
       border-radius: 12px;
       border: none;
     }
+    #liveBanner {
+      background: red;
+      color: white;
+      padding: 10px;
+      font-weight: bold;
+      display: none;
+    }
   </style>
 </head>
 <body>
   <h1>🎬 BenjaminTube – Die neuesten Videos deiner Creator</h1>
+  <div id="liveBanner">🔴 Livestream läuft!</div>
+  <div class="video-grid" id="videoGrid"></div>
 
-  <div class="video-grid">
-    <iframe src="https://www.youtube.com/embed/_Agcc9qCHQM" allowfullscreen></iframe>
-    <iframe src="https://www.youtube.com/embed/H8MhNvGGj74" allowfullscreen></iframe>
-    <iframe src="https://www.youtube.com/embed/iI6pvrM6TBc" allowfullscreen></iframe>
-    <!-- Weitere Videos einfach ergänzen -->
-  </div>
+  <script>
+    const channelIds = [
+      "UC2x6ZJbZkXJZs3tEwz3tU1g", // Paluten
+      "UCW5xCzjGJtXQv4zGzvZ9ZJg", // Techtastisch
+      "UCzKxKxKxKxKxKxKxKxKxKx", // Beispiel: Rhababs
+      // Weitere IDs hier einfügen
+    ];
+
+    async function loadVideos() {
+      const grid = document.getElementById("videoGrid");
+      grid.innerHTML = "";
+
+      for (const id of channelIds) {
+        const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`;
+        try {
+          const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`);
+          const data = await res.json();
+          const videos = data.items.slice(0, 10); // Zeige 10 Videos pro Kanal
+
+          videos.forEach(video => {
+            const iframe = document.createElement("iframe");
+            iframe.src = `https://www.youtube.com/embed/${video.guid.split(":")[1]}`;
+            iframe.allowFullscreen = true;
+            grid.appendChild(iframe);
+
+            if (video.title.toLowerCase().includes("live")) {
+              document.getElementById("liveBanner").style.display = "block";
+            }
+          });
+        } catch (e) {
+          console.warn("Konnte Feed nicht laden:", e);
+        }
+      }
+    }
+
+    loadVideos();
+    setInterval(loadVideos, 300000); // Alle 5 Minuten neu laden
+  </script>
 </body>
 </html>
